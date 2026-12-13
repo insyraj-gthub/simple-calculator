@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d242d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Navi Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Navi Calculator</title>
+<style>
+  :root { --page:#dde3e8; --body:#2b3440; --screen:#c9d8c5; --ink:#1f2a24; --key:#3a4552; --fn:#46525f; --mem:#343e4a; --kt:#f1f4f6; --op:#e0a43a; --opt:#2b2410; --clear:#b4574d; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --page:#12161b; } }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body { background: var(--page); display: grid; place-items: center; padding: 16px; font-family: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace; }
+  .calc { width: min(94vw, 360px); background: var(--body); border-radius: 22px; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 16px; }
+  .top img { height: 32px; width: auto; display: block; }
+  .slider { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 170px; height: 32px; padding: 3px; background: var(--mem); border-radius: 999px; font-size: 12px; }
+  .slider:active { transform: none; }
+  .thumb { position: absolute; top: 3px; left: 3px; width: calc(50% - 3px); height: calc(100% - 6px); border-radius: 999px; background: var(--op); box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .3s cubic-bezier(.34, 1.4, .5, 1); }
+  .slider[aria-checked="true"] .thumb { transform: translateX(100%); }
+  .opt { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; color: #aab4bd; transition: color .2s ease; }
+  .slider[aria-checked="false"] .a, .slider[aria-checked="true"] .b { color: var(--opt); font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .thumb { transition: none; } }
+  /* Seven-segment font: DSEG7 Modern, (c) keshikan, SIL Open Font License 1.1 (subset embedded) */
+  @font-face { font-family: "DSEG7"; src: url(data:font/woff2;base64,d09GMgABAAAAAAMcAAwAAAAACeAAAALNAAB1wgAAAAAAAAAAAAAAAAAAAAAAAAAABmAAVAgEEQgKiyCIGQE2AiQDKgsiAAQgBYNGByAbYgcAHge5OeoeqFwhVqxYCMED1b2+mWVqTspwI7M0jz2KOPr8iYZ3X06RJBzzWNb/AOGXr9Y2/bFMaGIpUjqlvB2LiPVP30iiVjrTVSON+KWREtMxt4aGChGxlt5ua0G/XkDXeov1GNhypTwLrNY3i48CIkFiaJyagqP5m9LMRZSJ/RNUHgiH31MDUxIJaEwnGkJ/XycetMJGoqM4IqSY+AWKL//yBffMU7fs8f7TuNcMQLgkAWgHQIEoiFkgewIAevzJAhOJgfHf0z4dCxMDabYzTdOSGSq9oxmyAYTS6RWOrWnFrQaVtX5x2zcfXnl0684Fu7YdW3VkS1WmJkpkQ4aktMtLtrdoU1a89aTQSuSsI8hSrbF0V8u2LYunYUx1J82VJ57eyiNYM3fkVAcEarSWgyAv08wosiDTqZvQSFEwPj9grmhQJszD51lLO/nm7hh9XUfMdNvmmtFthmv6qra9zbkqq0NGvOii3+sxfF7Gqa4yuDq7+te2P10dXND30BLvri3osdRjOd5NhlRb8lq4M3oWG24G9rjKASbVpnru1SfIIe9t5/VWhhBAfiBgXkD0dxhzP3yH3GQJqYJaWKjFyyowFD878AbyfhDIvOebOyL9g/WRKW9MUNKeurbR/+2W2k/AQ49rewFeb/zyzuWQ93rURlqiT5reHyFyeQqBSDTEaNzdBFScEzAIXb2pxtNkRBZJ2cva8WExEhDzsngOzllU0hC6GzAf7hWCbuYrJG3YrtCod1Sh4xFTYdAtDtcmg5JKkomGaDDZEM2URjMoWYaYZLgRRmkwVgumGWGy4ZRU44w1Wb9vomGGUAI5/CkehpssJeNF8nMPhRcO/c8dkwzlGGuIyTwlK5IiTRglxzjNhphorEJDDDPFaA0m+p0vkmKq4juQBTtACF9BV3Eg/+JwmEq5Q5OMiGmZ4s8RLLTm310aQptrkUAAAA==) format("woff2"); }
+  .screen { position: relative; background: #050706; color: var(--lcd); border-radius: 10px; padding: 8px 14px 12px; margin-bottom: 12px; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: inset 0 0 0 1px #1b2420, inset 0 3px 12px rgba(0,0,0,.9); }
+  .meta { display: flex; gap: 10px; align-items: center; font-size: 12px; min-height: 20px; text-shadow: 0 0 6px var(--lcd); }
+  .meta button { all: unset; cursor: pointer; font-size: 12px; font-weight: 700; text-decoration: underline; display: none; }
+  .meta button:focus-visible { outline: 2px solid var(--lcd); }
+  .sci .meta button { display: inline; }
+  #trail { margin-left: auto; opacity: .85; font-size: 13px; white-space: nowrap; }
+  .seg { position: relative; text-align: right; font-family: "DSEG7", monospace; line-height: 1; height: 1em; margin-top: 8px; white-space: pre; }
+  .seg .ghost { position: absolute; right: 0; top: 0; opacity: .13; }
+  .seg .lit { position: relative; text-shadow: 0 0 5px var(--lcd), 0 0 14px var(--lcd); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .row { display: grid; gap: 8px; margin-bottom: 8px; }
+  .memrow { grid-template-columns: repeat(6, 1fr); }
+  .sci-panel { display: none; grid-template-columns: repeat(5, 1fr); }
+  .sci .sci-panel { display: grid; }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  button { font: inherit; font-size: 20px; height: 58px; border: 0; border-radius: 12px; background: var(--key); color: var(--kt); cursor: pointer; transition: transform .06s ease, filter .15s ease; }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: scale(.96); }
+  button:focus-visible { outline: 3px solid var(--op); outline-offset: 2px; }
+  .m { height: 34px; font-size: 13px; background: var(--mem); color: #cfd6dc; border-radius: 8px; }
+  .f { height: 44px; font-size: 15px; background: var(--fn); }
+  .vk { display: flex; align-items: center; justify-content: center; color: var(--op); }
+  .vk[aria-pressed="false"] { color: #8d99a5; }
+  .vk .off, .vk[aria-pressed="false"] .on { display: none; }
+  .vk[aria-pressed="false"] .off { display: inline; }
+  .vk:disabled { opacity: .4; cursor: not-allowed; }
+  .op, .eq { background: var(--op); color: var(--opt); font-weight: 700; }
+  .clear { background: var(--clear); }
+  .wide { grid-column: span 2; }
+  /* ---- 3D lighting ---- */
+  .calc { --lcd: #169920; --rx: 0deg; --ry: 0deg; --lx: 30%; --ly: 15%; --sx: 0; --sy: 0;
+    background: radial-gradient(120% 80% at var(--lx) var(--ly), rgba(255,255,255,.17), transparent 55%), linear-gradient(150deg, #3b4756 0%, #2b3440 45%, #1d242d 100%);
+    transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform .18s ease-out, box-shadow .18s ease-out;
+    box-shadow: calc(var(--sx) * 1px) calc(26px + var(--sy) * 1px) 48px rgba(0,0,0,.45), 0 4px 0 #161c23, 0 7px 0 #0e1217, inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.35); }
+  .top img { filter: drop-shadow(0 1px 0 rgba(0,0,0,.7)) drop-shadow(0 0 2px rgba(255,255,255,.18)); }
+  .screen { box-shadow: inset 0 0 0 1px #1b2420, inset 0 4px 14px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.14); }
+  .screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(160deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 38%, transparent 39%); }
+  .keys button, .row button { --k: var(--key); --edge: color-mix(in srgb, var(--k) 42%, black);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--k) 76%, white) 0%, var(--k) 45%, color-mix(in srgb, var(--k) 86%, black) 100%);
+    box-shadow: 0 4px 0 var(--edge), 0 9px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 3px rgba(0,0,0,.25);
+    text-shadow: 0 1px 0 rgba(0,0,0,.35);
+    transition: transform .07s ease, box-shadow .07s ease, filter .15s ease; }
+  .row button { box-shadow: 0 3px 0 var(--edge), 0 6px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -2px 3px rgba(0,0,0,.25); }
+  .row .f { --k: var(--fn); } .row .m { --k: var(--mem); }
+  .keys .op, .keys .eq { --k: var(--op); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+  .keys .clear { --k: var(--clear); }
+  .keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), 0 3px 5px rgba(0,0,0,.45), inset 0 2px 4px rgba(0,0,0,.35); }
+  .row button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge), 0 2px 4px rgba(0,0,0,.4), inset 0 2px 3px rgba(0,0,0,.35); }
+  .slider { box-shadow: inset 0 2px 5px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.12); }
+  .thumb { background: linear-gradient(180deg, #f5c162, #e0a43a 50%, #c48a25); box-shadow: 0 2px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.55); }
+  @media (prefers-reduced-motion: reduce) { .calc { transition: none; } }
+  /* ---- Result sweep: a glowing light travels left to right along the bottom of the display ---- */
+  .sweep { position: absolute; left: 0; bottom: 0; width: 50%; height: 4px; border-radius: 4px; pointer-events: none; z-index: 2; opacity: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--lcd) 55%, transparent) 30%, var(--lcd) 78%, color-mix(in srgb, var(--lcd) 35%, #fff) 100%);
+    filter: drop-shadow(0 0 4px var(--lcd)) drop-shadow(0 0 10px var(--lcd)) drop-shadow(0 -5px 10px color-mix(in srgb, var(--lcd) 85%, transparent)); }
+  .sweep.run { animation: sweep 0.5s cubic-bezier(.42, 0, .58, 1) forwards; }
+  @keyframes sweep { 0% { opacity: 0; transform: translateX(-100%); } 8% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; transform: translateX(200%); } }
+  @media (prefers-reduced-motion: reduce) { .sweep { display: none; } }
+  /* ---- Key press glow (uses the current display colour) ---- */
+  .keys button, .row button { position: relative; }
+  .keys button::after, .row button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background: radial-gradient(120% 120% at 100% 100%, color-mix(in srgb, var(--lcd) 34%, transparent), transparent 55%);
+    border-right: 2px solid var(--lcd); border-bottom: 2px solid var(--lcd);
+    box-shadow: 4px 5px 12px -3px var(--lcd), 9px 10px 26px -6px color-mix(in srgb, var(--lcd) 70%, transparent);   /* glow only toward the right and bottom */
+    transition: opacity .6s ease-out; }
+  .keys button:active::after, .row button:active::after, .keys button.flash::after, .row button.flash::after { opacity: 1; transition-duration: .04s; }
+  .keys button.flash { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), 0 3px 5px rgba(0,0,0,.45), inset 0 2px 4px rgba(0,0,0,.35); }
+  .row button.flash { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge), 0 2px 4px rgba(0,0,0,.4), inset 0 2px 3px rgba(0,0,0,.35); }
+  .keys button:focus-visible, .row button:focus-visible { outline: 2px solid var(--lcd); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .keys button::after, .row button::after { transition: none; } }
+  /* ---- App feel on phones ---- */
+  html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  body { min-height: 100vh; min-height: 100dvh; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .calc { -webkit-user-select: none; user-select: none; }
+  button { touch-action: manipulation; }
+</style>
+</head>
+<body>
+<main class="calc" id="calc">
+  <header class="top">
+    <img src="data:image/png;base64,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" alt="Navi" width="100" height="32">
+    <button class="slider" id="modeSwitch" role="switch" aria-checked="false" aria-label="Scientific mode">
+      <span class="thumb"></span><span class="opt a">Simple</span><span class="opt b">Scientific</span>
+    </button>
+  </header>
+
+  <div class="screen" aria-live="polite">
+    <div class="meta"><b id="mem"></b><button data-a="ang" id="ang" aria-label="Switch between degrees and radians">DEG</button><span id="trail"></span></div>
+    <div class="seg" id="value" aria-hidden="true"><span class="ghost" id="ghost"></span><span class="lit" id="lit">0</span></div><span class="sr" id="sr">0</span><div class="sweep" id="sweep" aria-hidden="true"></div>
+  </div>
+
+  <div class="row memrow" aria-label="Memory and voice">
+    <button class="m" data-a="mc" aria-label="Memory clear">MC</button>
+    <button class="m" data-a="mr" aria-label="Memory recall">MR</button>
+    <button class="m" data-a="mp" aria-label="Add to memory">M+</button>
+    <button class="m" data-a="mm" aria-label="Subtract from memory">M&minus;</button>
+    <button class="m" data-a="ms" aria-label="Memory store">MS</button>
+    <button class="m vk" id="voice" data-a="voice" aria-pressed="true" aria-label="Voice on. Press to turn off">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><g class="on"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></g><g class="off"><path d="m16 9 5 6M21 9l-5 6"/></g></svg>
+    </button>
+  </div>
+
+  <div class="row sci-panel" aria-label="Scientific functions">
+    <button class="f" data-k="sin(">sin</button><button class="f" data-k="cos(">cos</button><button class="f" data-k="tan(">tan</button><button class="f" data-k="ln(">ln</button><button class="f" data-k="log(">log</button>
+    <button class="f" data-k="sqrt(" aria-label="Square root">&radic;</button><button class="f" data-k="^2" aria-label="Square">x&sup2;</button><button class="f" data-k="^" aria-label="Power">x&#696;</button><button class="f" data-k="&pi;">&pi;</button><button class="f" data-k="e">e</button>
+    <button class="f" data-k="(">(</button><button class="f" data-k=")">)</button><button class="f" data-k="!" aria-label="Factorial">n!</button><button class="f" data-a="inv" aria-label="Reciprocal">1/x</button><button class="f" data-k="%" aria-label="Percent">%</button>
+  </div>
+
+  <div class="keys">
+    <button class="clear wide" data-a="clear" aria-label="Clear all">C</button>
+    <button data-a="back" aria-label="Delete last entry">&#9003;</button>
+    <button class="op" data-k="/" aria-label="Divide">&divide;</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button class="op" data-k="*" aria-label="Multiply">&times;</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button class="op" data-k="-" aria-label="Subtract">&minus;</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button class="op" data-k="+" aria-label="Add">+</button>
+    <button class="wide" data-k="0">0</button>
+    <button data-k="." aria-label="Decimal point">.</button>
+    <button class="eq" data-a="eq" aria-label="Equals">=</button>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const calc = $("calc"), valueEl = $("value"), trailEl = $("trail"), memEl = $("mem"), angEl = $("ang");
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem("navi." + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("navi." + k, JSON.stringify(v)); } catch {} }
+  };
+
+  let expr = "", trail = "", fresh = false, err = false, implied = false, sq = false;   // sq: last key was the x² button
+  let mem = store.get("mem", 0), deg = store.get("deg", true);
+
+  // ---- Expression evaluator (no eval): + - * / ^ ! % ( ) pi e and functions ----
+  const FN = {
+    sin: x => Math.sin(deg ? x * Math.PI / 180 : x),
+    cos: x => Math.cos(deg ? x * Math.PI / 180 : x),
+    tan: x => Math.tan(deg ? x * Math.PI / 180 : x),
+    ln: Math.log, log: Math.log10, sqrt: Math.sqrt
+  };
+  function fact(n) {
+    if (n < 0 || n > 170 || n % 1) return NaN;
+    let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
+  }
+  function evaluate(src) {
+    let s = src, open = (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length;
+    while (open-- > 0) s += ")";
+    let i = 0;
+    const eat = (c) => s[i] === c && ++i;
+    const E = () => { let v = T(); for (;;) { if (eat("+")) v += T(); else if (eat("-")) v -= T(); else return v; } };
+    const T = () => { let v = U(); for (;;) { if (eat("*")) v *= U(); else if (eat("/")) v /= U(); else return v; } };
+    const U = () => eat("-") ? -U() : P();
+    const P = () => { const b = Q(); return eat("^") ? Math.pow(b, U()) : b; };
+    const Q = () => { let v = A(); for (;;) { if (eat("!")) v = fact(v); else if (eat("%")) v /= 100; else return v; } };
+    const A = () => {
+      if (eat("(")) { const v = E(); if (!eat(")")) throw 0; return v; }
+      if (eat("\u03c0")) return Math.PI;
+      if (eat("e")) return Math.E;
+      const f = /^[a-z]+\(/.exec(s.slice(i));
+      if (f) {
+        const fn = FN[f[0].slice(0, -1)]; if (!fn) throw 0;
+        i += f[0].length; const v = E(); if (!eat(")")) throw 0; return fn(v);
+      }
+      const n = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i));
+      if (!n) throw 0;
+      i += n[0].length; return parseFloat(n[0]);
+    };
+    const v = E(); if (i < s.length) throw 0; return v;
+  }
+  const format = (v) => String(parseFloat((Math.abs(v) < 1e-12 ? 0 : v).toPrecision(12)));
+  const pretty = (s) => s.replace(/\*/g, "\u00d7").replace(/\//g, "\u00f7").replace(/-/g, "\u2212").replace(/sqrt\(/g, "\u221a(");
+
+  // ---- Voice feedback (Web Speech API) ----
+  const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+  let voiceOn = store.get("voice", true);
+  // Browsers don't label voice gender, so prefer well-known soft female English voices
+  // (natural/neural ones first) and fall back to the default voice at a higher pitch.
+  const FEMALE = ["aria", "jenny", "sonia", "libby", "michelle", "natasha", "emma", "ava", "ana", "zira", "samantha", "allison", "susan",
+    "karen", "moira", "tessa", "serena", "victoria", "fiona", "hazel", "catherine", "linda", "google us english", "female"];
+  function pickVoice() {
+    let best = null, top = -1;
+    synth.getVoices().filter(v => /^en/i.test(v.lang)).forEach(v => {
+      const n = v.name.toLowerCase(), i = FEMALE.findIndex(f => n.includes(f));
+      if (i < 0 || /\bmale\b/.test(n.replace("female", ""))) return;
+      const score = (FEMALE.length - i) + (/natural|neural|online/.test(n) ? 100 : 0);
+      if (score > top) { top = score; best = v; }
+    });
+    return best;
+  }
+  let speakId = 0;   // lets a newer key press cancel a spoken part that is still waiting
+  function speak(text, onend) {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+    u.rate = 0.97; u.pitch = v ? 1.05 : 1.25;
+    if (onend) { u.onend = onend; u.onerror = onend; }
+    synth.speak(u);
+  }
+  function say(text) {
+    if (!voiceOn || !synth || !text) return;
+    speakId++;
+    try { synth.cancel(); speak(text); } catch {}
+  }
+  const ONES = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+  const TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const SCALES = ["","thousand","million","billion","trillion","quadrillion","quintillion"];
+  const WORD = { "+":"plus", "-":"minus", "*":"into", "/":"divided by", "^":"to the power of", "^2":"squared", "!":"factorial", "%":"percent",
+    "(":"open bracket", ")":"close bracket", "sin(":"sine of", "cos(":"cosine of", "tan(":"tangent of", "ln(":"natural log of", "log(":"log of",
+    "sqrt(":"square root of", "\u03c0":"pi", "e":"e" };
+  function under1000(n) {
+    const r = [];
+    if (n >= 100) { r.push(ONES[Math.floor(n / 100)], "hundred"); n %= 100; if (n) r.push("and"); }
+    if (n >= 20) r.push(TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : ""));
+    else if (n > 0) r.push(ONES[n]);
+    return r.join(" ");
+  }
+  function words(str) {
+    let s = String(str), neg = false;
+    if (s[0] === "-") { neg = true; s = s.slice(1); }
+    const x = s.indexOf("e");
+    if (x > 0) return (neg ? "negative " : "") + words(s.slice(0, x)) + " times ten to the " + words(s.slice(x + 1).replace("+", ""));
+    let [int, dec] = s.split(".");
+    int = (int || "0").replace(/^0+(?=\d)/, "");
+    const groups = [];
+    for (let i = int.length; i > 0; i -= 3) groups.unshift(int.slice(Math.max(0, i - 3), i));
+    const parts = [];
+    groups.forEach((g, idx) => {
+      if (!+g) return;
+      const sc = SCALES[groups.length - 1 - idx];
+      parts.push((idx === groups.length - 1 && +g < 100 && parts.length ? "and " : "") + under1000(+g) + (sc ? " " + sc : ""));
+    });
+    let out = parts.length ? parts.join(" ") : "zero";
+    if (dec) out += " point " + [...dec].map(d => ONES[+d]).join(" ");
+    return (neg ? "negative " : "") + out;
+  }
+  const NUM_END = /(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)$/;
+  const tokenWord = (t) => /^\d$/.test(t) ? ONES[+t] : t === "." ? "point" : (WORD[t] || t);
+  // What to say for one key press, given the expression before it (e.g. "Fifteen plus")
+  function phrase(t, before, implied, autoTok, squared) {
+    if (/^[\d.]$/.test(t) || !(t in WORD)) return "";   // digits stay quiet while a number is typed
+    const unary = !before || /[+\-*\/^(]$/.test(before);
+    if (t === "-" && unary) return "";                  // minus sign belongs to the number being typed
+    const m = squared ? null : NUM_END.exec(before);   // the 2 in x² was already spoken as "squared"
+    if (m) {
+      // announce the number typed just before this key, e.g. "six close bracket"
+      const neg = before[m.index - 1] === "-" && (m.index === 1 || /[+\-*\/^(]/.test(before[m.index - 2]));
+      const implicitOp = !/^([+\-*\/^!%)]|\^2)$/.test(t);          // ( sin( pi e after a number means "into"
+      return (implied ? "into " : "") + (neg ? "negative " : "") + words(m[0]) + " " + (implicitOp ? "into " : "") + WORD[t];
+    }
+    if (/(^|[+\-*\/^(])-$/.test(before)) return "negative " + WORD[t];   // e.g. -( or -sin(
+    return (autoTok ? "into " : "") + WORD[t];
+  }
+  // Whole expression in words, e.g. "fifteen plus one"
+  function speakExpr(src) {
+    const toks = src.match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|sin\(|cos\(|tan\(|ln\(|log\(|sqrt\(|\^2(?![\d.])|[+\-*\/^()%!]|\u03c0|e/g) || [];
+    const out = []; let prev = "";
+    toks.forEach(t => {
+      if (/^[\d.]/.test(t)) out.push(words(t));
+      else if (t === "-") out.push(!prev || /[+\-*\/^(]$/.test(prev) ? "negative" : "minus");
+      else out.push(WORD[t] || t);
+      prev = t;
+    });
+    return out.join(" ");
+  }
+
+  // ---- Display: glowing seven-segment screen, one random colour per calculation ----
+  const LCD = ["#997f18", "#169920", "#17988c"];   // gold, green, teal (sampled from the reference image)
+  let lcdIdx = -1, idle = true;
+  function playSweep() {
+    const el = $("sweep");
+    el.classList.remove("run"); void el.offsetWidth; el.classList.add("run");   // restart the animation each time
+  }
+  function flashKey(sel) {
+    const b = document.querySelector(sel); if (!b) return;
+    b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 120);
+  }
+  function pickColor() {
+    let i; do { i = Math.floor(Math.random() * LCD.length); } while (i === lcdIdx);
+    lcdIdx = i; calc.style.setProperty("--lcd", LCD[i]);
+  }
+  function startCalc() { if (idle) idle = false; else pickColor(); }   // new colour whenever a new calculation begins
+  function mainNumber() {
+    const re = /\d+\.?\d*(?:e[+-]?\d+)?|\.\d+/g; let m, last = null;
+    while ((m = re.exec(expr))) last = m;
+    if (!last) return "0";
+    const neg = expr[last.index - 1] === "-" && (last.index === 1 || /[+\-*\/^(]/.test(expr[last.index - 2]));
+    return (neg ? "-" : "") + last[0];
+  }
+  function paintSeg(str) {
+    const cells = (str.match(/[^.]/g) || []).length, n = Math.max(cells, 9);
+    $("lit").textContent = str;
+    $("ghost").textContent = "8".repeat(n - cells) + str.replace(/[0-9A-Za-z-]/g, "8");   // dim unlit segments
+    const avail = (valueEl.parentElement.clientWidth || 320) - 28;
+    valueEl.style.fontSize = Math.min(46, avail / (n * 0.816)) + "px";
+  }
+
+  // ---- Display ----
+  function render(msg) {
+    const num = msg ? "Err" : mainNumber().replace(/e\+?/i, "E");
+    paintSeg(num);
+    $("sr").textContent = msg || (trail ? trail + " " + num : expr ? pretty(expr) : "0");
+    const top = msg || trail || (expr ? pretty(expr) : "");
+    trailEl.textContent = top.length > 28 ? "\u2026" + top.slice(-27) : top;
+    memEl.textContent = mem ? "M" : "";
+    angEl.textContent = deg ? "DEG" : "RAD";
+    const vk = $("voice");
+    vk.disabled = !synth;
+    vk.setAttribute("aria-pressed", String(Boolean(synth && voiceOn)));
+    vk.setAttribute("aria-label", !synth ? "Voice not supported in this browser" : voiceOn ? "Voice on. Press to turn off" : "Voice off. Press to turn on");
+  }
+  function fail(msg) { expr = ""; trail = ""; fresh = true; err = true; sq = false; render(msg); say(msg); }
+
+  // ---- Input ----
+  function put(t) {
+    const isOp = /^([+\-*\/^%!]|\^2)$/.test(t);
+    if (!expr || err || (fresh && !isOp)) startCalc();
+    if (err || (fresh && !isOp)) { expr = ""; implied = false; sq = false; }
+    err = false; fresh = false; trail = "";
+    if (/^[+*\/^]$/.test(t)) { if (!expr) expr = "0"; else if (/[+\-*\/^]$/.test(expr)) expr = expr.slice(0, -1); }
+    const before = expr, last = expr.slice(-1);
+    const digit = /^[0-9.]/.test(t), starts = /^([a-z]|\u03c0|\()/.test(t);
+    const auto = digit ? (sq || /[)!%\u03c0e]/.test(last)) : starts && /[0-9.)!%\u03c0e]/.test(last);
+    if (auto) expr += "*";
+    if (digit && auto) implied = true;
+    expr += t; render();
+    say(phrase(t, before, implied, auto && !digit, sq));
+    if (!digit) implied = false;
+    sq = t === "^2";
+  }
+  function equals() {
+    if (!expr || err || fresh) return;
+    let v; try { v = evaluate(expr); } catch { return fail("Invalid expression"); }
+    if (Number.isNaN(v)) return fail("Invalid input");
+    if (!Number.isFinite(v)) return fail("Cannot divide by zero");
+    // Say only the last number typed (earlier parts were already spoken) and the answer
+    const m = sq ? null : NUM_END.exec(expr);
+    let lead = "";
+    if (m) {
+      const neg = expr[m.index - 1] === "-" && (m.index === 1 || /[+\-*\/^(]/.test(expr[m.index - 2]));
+      lead = (implied ? "into " : "") + (neg ? "negative " : "") + words(m[0]) + " ";
+    }
+    sq = false; implied = false;
+    trail = pretty(expr) + " ="; expr = format(v); fresh = true; render(); playSweep();
+    say(lead + "is equal to " + words(expr));
+  }
+  const current = () => { try { const v = evaluate(expr || "0"); return Number.isFinite(v) ? v : null; } catch { return null; } };
+  function memory(kind) {
+    const wasSq = sq; sq = false;
+    if (kind === "mc") { mem = 0; say("Memory cleared"); }
+    else if (kind === "mr") {
+      // Recall replaces the number being entered (it never multiplies it)
+      const m = format(mem), wrapped = mem < 0 ? "(" + m + ")" : m;
+      if (err || fresh || !expr) { expr = m; fresh = true; }
+      else {
+        const tail = wasSq ? null : /(?:(?<![0-9)!%\u03c0e.])-)?(?:\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)$/.exec(expr);
+        if (tail) { expr = expr.slice(0, tail.index) + (tail.index > 0 ? wrapped : m); fresh = tail.index === 0; }
+        else if (/[+\-*\/^(]$/.test(expr)) expr += wrapped;
+        else expr += "*" + wrapped;
+      }
+      err = false; trail = ""; render();
+      say("Memory recall " + words(m)); store.set("mem", mem); return;
+    } else {
+      const v = current(); if (v === null) return;
+      mem = kind === "ms" ? v : kind === "mp" ? mem + v : mem - v;
+      expr = format(v); trail = ""; fresh = true;
+      const w = words(expr);
+      say(kind === "ms" ? "Stored " + w + " in memory" : kind === "mp" ? "Added " + w + " to memory" : "Subtracted " + w + " from memory");
+    }
+    store.set("mem", mem); render();
+  }
+  const actions = {
+    eq: equals,
+    clear() { expr = ""; trail = ""; fresh = false; err = false; implied = false; sq = false; render(); say("Cleared"); },
+    back() {
+      if (err || fresh) return actions.clear();
+      sq = false;
+      const gone = /(sin\(|cos\(|tan\(|ln\(|log\(|sqrt\(|.)$/.exec(expr);
+      expr = expr.replace(/(sin\(|cos\(|tan\(|ln\(|log\(|sqrt\(|.)$/, ""); trail = ""; render();
+      say("Deleted " + tokenWord(gone ? gone[0] : ""));
+    },
+    inv() {
+      if (err || !expr) { put("1/("); say("Reciprocal"); return; }
+      const was = speakExpr(expr);
+      sq = false;
+      expr = "1/(" + expr + ")"; fresh = false; trail = ""; render();
+      say("Reciprocal of " + was);
+    },
+    ang() { deg = !deg; store.set("deg", deg); render(); say(deg ? "Degrees" : "Radians"); },
+    voice() {
+      if (!synth) return;
+      if (voiceOn) { say("Voice off"); voiceOn = false; } else { voiceOn = true; say("Voice on"); }
+      store.set("voice", voiceOn); render();
+    },
+    mc: () => memory("mc"), mr: () => memory("mr"), mp: () => memory("mp"), mm: () => memory("mm"), ms: () => memory("ms")
+  };
+  function setMode(m) {
+    calc.classList.toggle("sci", m === "sci");
+    $("modeSwitch").setAttribute("aria-checked", String(m === "sci"));
+    store.set("mode", m);
+  }
+  let audio;
+  function slideSound(up) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t = audio.currentTime, dur = 0.22;
+      const buf = audio.createBuffer(1, Math.floor(audio.sampleRate * dur), audio.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = audio.createBufferSource(); src.buffer = buf;
+      const bp = audio.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 2.5;
+      bp.frequency.setValueAtTime(up ? 500 : 1800, t);
+      bp.frequency.exponentialRampToValueAtTime(up ? 1800 : 500, t + dur);
+      const g = audio.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.35, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(audio.destination); src.start(t);
+      const o = audio.createOscillator(), cg = audio.createGain(), c = t + dur - 0.04;
+      o.type = "sine"; o.frequency.setValueAtTime(up ? 900 : 700, c);
+      cg.gain.setValueAtTime(0.0001, c);
+      cg.gain.exponentialRampToValueAtTime(0.25, c + 0.01);
+      cg.gain.exponentialRampToValueAtTime(0.0001, c + 0.1);
+      o.connect(cg); cg.connect(audio.destination); o.start(c); o.stop(c + 0.12);
+    } catch {}
+  }
+  function toggleMode() {
+    const sci = !calc.classList.contains("sci");
+    setMode(sci ? "sci" : "simple");
+    slideSound(sci);
+    setTimeout(() => say(sci ? "Scientific mode" : "Simple mode"), 240);
+  }
+
+  calc.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (e.detail > 0) b.blur();   // mouse/touch click: don't leave a focus ring on the key
+    if (b.dataset.k) put(b.dataset.k);
+    else if (b.dataset.a) actions[b.dataset.a]();
+    else if (b.id === "modeSwitch") toggleMode();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.id === "modeSwitch" && e.key === "Enter") return;
+    const k = e.key;
+    const sel = /^[0-9.+\-*\/^()%!]$/.test(k) ? '[data-k="' + k + '"]' : (k === "Enter" || k === "=") ? '[data-a="eq"]' : k === "Backspace" ? '[data-a="back"]' : k === "Escape" ? '[data-a="clear"]' : null;
+    if (sel) flashKey(sel);   // light up the matching key when typing on the keyboard
+    if (/^[0-9.+\-*\/^()%!]$/.test(k)) { e.preventDefault(); put(k); }
+    else if (k === "Enter" || k === "=") { e.preventDefault(); equals(); }
+    else if (k === "Backspace") actions.back();
+    else if (k === "Escape") actions.clear();
+  });
+
+  // ---- 3D tilt: the calculator leans toward the pointer and the light follows it ----
+  (function () {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const set = (dx, dy) => {
+      const st = calc.style;
+      st.setProperty("--ry", (dx * 6).toFixed(2) + "deg");
+      st.setProperty("--rx", (-dy * 5).toFixed(2) + "deg");
+      st.setProperty("--lx", (30 + dx * 35).toFixed(1) + "%");
+      st.setProperty("--ly", (15 + dy * 25).toFixed(1) + "%");
+      st.setProperty("--sx", (-dx * 16).toFixed(1));
+      st.setProperty("--sy", (dy * 8).toFixed(1));
+    };
+    document.addEventListener("pointermove", (e) => e.pointerType === "mouse" && set((e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2));
+    document.documentElement.addEventListener("mouseleave", () => set(0, 0));
+  })();
+
+  pickColor();
+  setMode(store.get("mode", "simple"));
+  render();
+
+  // Offline support / installable app (only works over https or localhost)
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>
